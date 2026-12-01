@@ -49,8 +49,7 @@ public class SnowflakeConnectorPlugin implements ConnectorPlugin {
      */
     @Override
     public ConnectorFactory create(@Nonnull @NonNull final ConnectorContext connectorContext) {
-        return new SnowflakeConnectorFactory(connectorContext.getCatalogName(),
-            connectorContext.getCatalogShardName(), connectorContext.getConfiguration());
+        return new SnowflakeConnectorFactory(connectorContext);
     }
 
     /**

@@ -18,13 +18,16 @@ import java.sql.SQLException;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.tomcat.jdbc.pool.DataSourceFactory;
 import org.apache.tomcat.jdbc.pool.DataSourceProxy;
+import org.apache.tomcat.jdbc.pool.PoolConfiguration;
 
 import jakarta.annotation.PreDestroy;
+import javax.annotation.Nullable;
 import javax.management.ObjectName;
 import javax.sql.DataSource;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Properties;
+import java.util.function.Consumer;
 
 /**
  * Data source manager.
@@ -56,8 +59,24 @@ public final class DataSourceManager {
      * @return DataSourceManager
      */
     public DataSourceManager load(final String name, final Map<String, String> properties) {
+        return load(name, properties, null);
+    }
+
+    /**
+     * Initialize a data source and store it.
+     *
+     * @param name       catalog name
+     * @param properties properties
+     * @param customizer applied to the pool configuration before the pool is created. May be null.
+     * @return DataSourceManager
+     */
+    public DataSourceManager load(
+        final String name,
+        final Map<String, String> properties,
+        @Nullable final Consumer<PoolConfiguration> customizer
+    ) {
         if (dataSources.get(name) == null) {
-            createDataSource(name, properties);
+            createDataSource(name, properties, customizer);
         }
         return this;
     }
@@ -71,7 +90,7 @@ public final class DataSourceManager {
      */
     public DataSourceManager load(final String catalogName, final Properties properties) {
         if (dataSources.get(catalogName) == null) {
-            createDataSource(catalogName, properties);
+            createDataSource(catalogName, properties, null);
         }
         return this;
     }
@@ -104,7 +123,11 @@ public final class DataSourceManager {
         return true;
     }
 
-    private synchronized void createDataSource(final String name, final Map props) {
+    private synchronized void createDataSource(
+        final String name,
+        final Map props,
+        @Nullable final Consumer<PoolConfiguration> customizer
+    ) {
         if (dataSources.get(name) == null) {
             final Properties dataSourceProperties = new Properties();
             props.forEach((key, value) -> {
@@ -115,11 +138,22 @@ public final class DataSourceManager {
             });
             if (!dataSourceProperties.isEmpty()) {
                 try {
-                    final DataSource dataSource = new DataSourceFactory().createDataSource(dataSourceProperties);
+                    final org.apache.tomcat.jdbc.pool.DataSource dataSource;
+                    if (customizer == null) {
+                        dataSource = (org.apache.tomcat.jdbc.pool.DataSource)
+                            new DataSourceFactory().createDataSource(dataSourceProperties);
+                    } else {
+                        // DataSourceFactory.createDataSource opens the initial connections immediately.
+                        final PoolConfiguration poolConfiguration =
+                            DataSourceFactory.parsePoolProperties(dataSourceProperties);
+                        customizer.accept(poolConfiguration);
+                        dataSource = new org.apache.tomcat.jdbc.pool.DataSource(poolConfiguration);
+                        dataSource.createPool();
+                    }
                     //
                     // Explicitly registering the datasource with the JMX server bean.
                     //
-                    ((org.apache.tomcat.jdbc.pool.DataSource) dataSource)
+                    dataSource
                         .preRegister(null, new ObjectName(String.format("jdbc.pool:name=%s", name)));
                     dataSources.put(name, dataSource);
                 } catch (Exception e) {
