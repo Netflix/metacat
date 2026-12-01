@@ -485,7 +485,7 @@
             "firstLevelTransitive": [
                 "com.netflix.metacat:metacat-connector-snowflake"
             ],
-            "locked": "3.4.2"
+            "locked": "3.28.0"
         },
         "org.apache.hadoop:hadoop-core": {
             "firstLevelTransitive": [
@@ -953,7 +953,7 @@
             "firstLevelTransitive": [
                 "com.netflix.metacat:metacat-connector-snowflake"
             ],
-            "locked": "3.4.2"
+            "locked": "3.28.0"
         },
         "org.apache.hadoop:hadoop-core": {
             "firstLevelTransitive": [
@@ -1693,7 +1693,7 @@
             "firstLevelTransitive": [
                 "com.netflix.metacat:metacat-connector-snowflake"
             ],
-            "locked": "3.4.2"
+            "locked": "3.28.0"
         },
         "org.apache.groovy:groovy-all": {
             "locked": "4.0.24"

@@ -29,7 +29,11 @@ import com.netflix.metacat.connector.jdbc.JdbcTypeConverter;
 import com.netflix.metacat.connector.jdbc.services.JdbcConnectorDatabaseService;
 import com.netflix.metacat.connector.jdbc.services.JdbcConnectorPartitionService;
 
+import com.google.common.annotations.VisibleForTesting;
+
 import javax.sql.DataSource;
+import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -39,6 +43,11 @@ import java.util.Map;
  * @since 1.2.0
  */
 public class SnowflakeConnectorModule extends AbstractModule {
+    static final String JDO_URL = "javax.jdo.option.url";
+    static final String JDO_CONNECTION_PROPERTIES = "javax.jdo.option.connectionProperties";
+    static final String RESULT_FORMAT = "JDBC_QUERY_RESULT_FORMAT";
+    static final String RESULT_FORMAT_JSON = RESULT_FORMAT + "=JSON";
+
     private final String catalogShardName;
     private final Map<String, String> configuration;
 
@@ -63,7 +72,7 @@ public class SnowflakeConnectorModule extends AbstractModule {
     @Override
     protected void configure() {
         this.bind(DataSource.class).toInstance(DataSourceManager.get()
-            .load(this.catalogShardName, this.configuration).get(this.catalogShardName));
+            .load(this.catalogShardName, withDefaultResultFormat(this.configuration)).get(this.catalogShardName));
         this.bind(JdbcTypeConverter.class).to(SnowflakeTypeConverter.class).in(Scopes.SINGLETON);
         this.bind(JdbcExceptionMapper.class).to(SnowflakeExceptionMapper.class).in(Scopes.SINGLETON);
         this.bind(ConnectorDatabaseService.class)
@@ -75,5 +84,30 @@ public class SnowflakeConnectorModule extends AbstractModule {
         this.bind(ConnectorPartitionService.class)
             .to(ConnectorUtils.getPartitionServiceClass(this.configuration, JdbcConnectorPartitionService.class))
             .in(Scopes.SINGLETON);
+    }
+
+    /**
+     * Defaults the Snowflake result format to JSON unless the catalog sets it in the url or connection properties.
+     *
+     * <p>Newer Snowflake JDBC drivers default to Arrow result sets, which need
+     * {@code --add-opens=java.base/java.nio=ALL-UNNAMED} on JDK 17. JSON keeps the result format the 3.4.2 driver
+     * used.
+     *
+     * @param configuration catalog configuration
+     * @return configuration with the result format defaulted
+     */
+    @VisibleForTesting
+    static Map<String, String> withDefaultResultFormat(final Map<String, String> configuration) {
+        final String url = configuration.getOrDefault(JDO_URL, "");
+        final String connectionProperties = configuration.getOrDefault(JDO_CONNECTION_PROPERTIES, "");
+        if (url.toUpperCase(Locale.ROOT).contains(RESULT_FORMAT)
+            || connectionProperties.toUpperCase(Locale.ROOT).contains(RESULT_FORMAT)) {
+            return configuration;
+        }
+        final Map<String, String> result = new HashMap<>(configuration);
+        result.put(JDO_CONNECTION_PROPERTIES, connectionProperties.trim().isEmpty()
+            ? RESULT_FORMAT_JSON
+            : connectionProperties + ";" + RESULT_FORMAT_JSON);
+        return result;
     }
 }

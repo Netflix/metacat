@@ -185,7 +185,7 @@
             "locked": "5.5.1"
         },
         "net.snowflake:snowflake-jdbc": {
-            "locked": "3.4.2"
+            "locked": "3.28.0"
         },
         "org.apache.tomcat:tomcat-jdbc": {
             "firstLevelTransitive": [
@@ -472,7 +472,7 @@
             "locked": "5.5.1"
         },
         "net.snowflake:snowflake-jdbc": {
-            "locked": "3.4.2"
+            "locked": "3.28.0"
         },
         "org.apache.groovy:groovy-all": {
             "locked": "4.0.24"
