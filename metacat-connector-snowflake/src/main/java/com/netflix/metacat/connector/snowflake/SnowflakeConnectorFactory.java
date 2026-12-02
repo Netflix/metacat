@@ -18,9 +18,11 @@
 package com.netflix.metacat.connector.snowflake;
 
 import com.google.common.collect.Lists;
+import com.netflix.metacat.common.server.connectors.ConnectorContext;
 import com.netflix.metacat.common.server.connectors.DefaultConnectorFactory;
+import lombok.NonNull;
 
-import java.util.Map;
+import javax.annotation.Nonnull;
 
 /**
  * Connector Factory for Snowflake.
@@ -33,16 +35,10 @@ class SnowflakeConnectorFactory extends DefaultConnectorFactory {
     /**
      * Constructor.
      *
-     * @param name              catalog name
-     * @param catalogShardName  catalog shard name
-     * @param configuration     catalog configuration
+     * @param connectorContext The connector context
      */
-    SnowflakeConnectorFactory(
-        final String name,
-        final String catalogShardName,
-        final Map<String, String> configuration
-    ) {
-        super(name, catalogShardName,
-            Lists.newArrayList(new SnowflakeConnectorModule(catalogShardName, configuration)));
+    SnowflakeConnectorFactory(@Nonnull @NonNull final ConnectorContext connectorContext) {
+        super(connectorContext.getCatalogName(), connectorContext.getCatalogShardName(),
+            Lists.newArrayList(new SnowflakeConnectorModule(connectorContext)));
     }
 }
